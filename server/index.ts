@@ -3,22 +3,28 @@ import "dotenv/config";
 // write off the main thread so a launcher that stops draining our stdout pipe (ended preview
 // session, closed window, QuickEdit selection) can no longer freeze the whole server at 0 % CPU.
 import "./safe-stdio";
-// ── WRONG-COPY BOOT GUARD (2026-08-05) ────────────────────────────────────────
+// ── WRONG-COPY BOOT GUARD (2026-08-05; made machine-independent 2026-12-19) ──────
 // Twice, a server restart accidentally launched from a STALE copy of this project
 // (a .claude/worktrees checkout) — old code, its own empty data/app.db ("my trades
-// are gone"), and once with the public tunnel pointing at it UNGATED. The canonical
-// checkout is the OneDrive project root; anything else must die loudly at boot.
+// are gone"), and once with the public tunnel pointing at it UNGATED. A worktree
+// checkout must die loudly at boot. The old PC also pinned the folder name
+// ("day trading iphone"); that PC broke on 2026-12-19, so the pin is now optional:
+// set BAXTER_PROGRAM_DIR in .env to the canonical folder on the current main PC to
+// refuse every other copy.
 {
-  const cwd = process.cwd().replace(/\\/g, "/").toLowerCase();
-  if (cwd.includes("/.claude/worktrees/") || !cwd.endsWith("/day trading iphone")) {
+  const norm = (d: string) => d.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+  const cwd = norm(process.cwd());
+  const pinned = process.env.BAXTER_PROGRAM_DIR ? norm(process.env.BAXTER_PROGRAM_DIR) : null;
+  if (cwd.includes("/.claude/worktrees/") || (pinned && cwd !== pinned)) {
     // eslint-disable-next-line no-console
     console.error(
       `\n[FATAL] Refusing to start: wrong directory.\n` +
       `  cwd: ${process.cwd()}\n` +
       `  This is a stale copy/worktree — starting here serves OLD code and an EMPTY database.\n` +
-      `  Start the server from the main project folder instead:\n` +
-      `    cd "C:\\Users\\Jackson\\OneDrive\\day trading iphone" && npm run dev\n` +
-      `  (or double-click "Start Trading Server" on the Desktop)\n`,
+      (pinned
+        ? `  Start the server from the main project folder instead (BAXTER_PROGRAM_DIR):\n` +
+          `    cd "${process.env.BAXTER_PROGRAM_DIR}" && npm run dev\n`
+        : `  Start the server from the main project folder instead.\n`),
     );
     process.exit(1);
   }
