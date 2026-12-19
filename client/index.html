@@ -2,14 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover" />
     <title>Baxter Trading</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <!-- iOS HOME-SCREEN APP (2026-08-18, user request: one-tap shortcut straight to the
-         platform): Add to Home Screen now launches full-screen standalone (no Safari chrome)
-         with a named icon. The 128px favicon doubles as the touch icon (iOS scales it). -->
-    <link rel="apple-touch-icon" href="/favicon.png" />
+    <!-- HOME-SCREEN APP (iOS 2026-08-18; PWA manifest + icons ported from main 2026-12-19):
+         Add to Home Screen launches full-screen standalone (no browser chrome) with a named
+         icon. Android/desktop Chrome use the manifest ("Install app"); iOS uses the tags. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Baxter" />
     <meta name="theme-color" content="#0d1420" />
