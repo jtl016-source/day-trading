@@ -2,6 +2,7 @@ import type { Express } from "express";
 import type { Server } from "http";
 import fs from "fs";
 import path from "path";
+import os from "os";
 import { execFile } from "child_process";
 import Anthropic from "@anthropic-ai/sdk";
 import { cacheGet, cacheSet, cacheInvalidate, cacheFlushAll, TTL } from "./cache";
@@ -2745,7 +2746,9 @@ export async function registerRoutes(
   app.post("/api/backup/program", (_req, res) => {
     const src = process.cwd();
     const dest = process.env.PROGRAM_BACKUP_DIR
-      ?? "C:\\Users\\Jackson\\OneDrive\\Desktop\\DAY TRADING PC - DO NOT TOUCH\\Milks-Yellow-Box-Strategy";
+      // Default follows whoever runs the server (the old PC's user was "Jackson"; the 2026-12-19
+      // main PC's is "jacks"), so the backup lands on THIS machine's Desktop.
+      ?? path.join(os.homedir(), "OneDrive", "Desktop", "DAY TRADING PC - DO NOT TOUCH", "Milks-Yellow-Box-Strategy");
     const args = [
       src, dest, "/MIR", "/R:1", "/W:1", "/NFL", "/NDL", "/NP", "/NJH",
       "/XD", "node_modules", ".git", "data", "dist", "__pycache__", ".expo", ".local", ".vite", "out",

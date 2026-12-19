@@ -6,6 +6,7 @@ import { type FrozenImbalanceZone, buildCandleFootprints, type FootprintCandle }
 import { buildFpImbalanceBands, type FpZoneBand } from "./FootprintLadder";
 import { isSessionLegalSignal } from "@shared/signal-rules";
 import { isRTH, isMarketBreak } from "@shared/firing/session";
+import { StrategyInfoTab } from "./StrategyInfoTab";
 
 // ── palette ───────────────────────────────────────────────────────────────────
 const MW = {
@@ -294,7 +295,7 @@ function defaultStartDate(): string {
 export default function SignalsPanel({ defaultSymbol = "MES", defaultInterval = "5m", onClose, onViewOnChart, externalSignals, milkZones, allCandles, frozenImbalances, onRefreshSignals, defaultRiskLevel }: SignalsPanelProps) { // FOOTPRINT-UI:
   const [sym,       setSym]       = useState(defaultSymbol);
   const [ival,      setIval]      = useState<IntervalKey>(defaultInterval);
-  const [activeTab,   setActiveTab]   = useState<"signals" | "learned" | "montecarlo">("signals");
+  const [activeTab,   setActiveTab]   = useState<"signals" | "learned" | "montecarlo" | "info">("signals");
   const [direction,   setDirection]   = useState<"all"|"long"|"short">("all");
   const [riskFilter,  setRiskFilter]  = useState<"all"|RiskLevel>(defaultRiskLevel ?? "all");
   const [rthOnly,     setRthOnly]     = useState(false);
@@ -845,6 +846,7 @@ export default function SignalsPanel({ defaultSymbol = "MES", defaultInterval = 
           { id: "signals",     label: "Signals",   color: MW.accent },
           { id: "learned",     label: "Learned",   color: "#a78bfa" },
           { id: "montecarlo",  label: "Monte Carlo", color: "#22d3ee" },
+          { id: "info",        label: "Info",      color: "#f59e0b" },
         ] as const).map(({ id, label, color }) => (
           <button key={id} onClick={() => { setActiveTab(id); if (id === "learned") refetchLearnings(); }}
             style={{
@@ -858,7 +860,7 @@ export default function SignalsPanel({ defaultSymbol = "MES", defaultInterval = 
         ))}
 
         <span style={{ color: MW.muted, fontSize: 11 }}>
-          {activeTab === "signals" ? `${stats.total} signals` : activeTab === "learned" ? `${lessons.length} lessons` : "MC calibration"}
+          {activeTab === "signals" ? `${stats.total} signals` : activeTab === "learned" ? `${lessons.length} lessons` : activeTab === "info" ? "how signals fire" : "MC calibration"}
         </span>
 
         <div style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
@@ -1349,6 +1351,7 @@ export default function SignalsPanel({ defaultSymbol = "MES", defaultInterval = 
 
       {/* ── Monte Carlo Tab ──────────────────────────────────────────────────── */}
       {activeTab === "montecarlo" && <MonteCarloTab cal={mcCalibration ?? null} />}
+      {activeTab === "info" && <StrategyInfoTab />}
 
       {/* ── Learn toast ───────────────────────────────────────────────────────── */}
       {learnToast && (
