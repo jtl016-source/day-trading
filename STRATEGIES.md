@@ -223,6 +223,11 @@ calibration month excluded). It goes back on by default only if it is net
 positive at 0.996 pt/trade on ≥ 30 closed unseen trades, and still positive
 without its best 3 days. Do not retune it on the same data you score it on.
 
+**First out-of-sample run (2026-12-19, Nov 23–Dec 18, `backtests/MES-scalp-1m-oos-2026-12-19.md`):
+FAIL.** 83 closed trades, 54.2% WR, +46 gross (pessimistic) → −36.7 net at
+0.996 pt, both halves negative. On the same unseen month the 5m (−193 net, 43.4%
+WR) and 15m (−166 net, 21.1% WR) components also lost under the pessimistic walk.
+
 ---
 
 ## 5. Multi-Interval Vector System
