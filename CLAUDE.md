@@ -73,8 +73,10 @@ MotiveWave (Java study)
     session VWAP, signal bar ≤ 3 pts. Calibrated by `scripts/calibrate-scalp.ts`
     (pessimistic walk-forward, 0.75 pt/trade costs) — re-run it before changing anything
 - Signals are tagged with their interval; the auto-trader's "Trade on intervals"
-  setting (1m/5m/15m checkboxes) gates which ones fire orders. All three are MAIN
-  strategies, on by default (v3 settings migration adds "1m" to older persisted sets)
+  setting (1m/5m/15m checkboxes) gates which ones fire orders. 5m and 15m are on by
+  default; the 1m scalp is OPT-IN since 2026-12-19 (v4 settings migration removes the
+  "1m" that v3 added). It returns to default-on only after `scripts/oos-scalp-1m.ts`
+  shows it net positive at 0.996 pt/trade on unseen data (see STRATEGIES.md §4b)
 - Strategy reference for humans/ML: `STRATEGIES.md` §4b (keep it in sync with the engine)
 - Each component needs bars at its resolution or finer; `computeOptimizedSignalsForInterval`
   returns [] for coarser input (5m bars can't make 1m scalps). market.tsx sources the 1m

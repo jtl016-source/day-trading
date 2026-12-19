@@ -994,7 +994,7 @@ export default function SignalsPanel({ defaultSymbol = "MES", defaultInterval = 
             <div style={card}>
               {h("Where signals go")}
               <div style={li}>{dot(MW.accent)}<span>Chart markers, this Signals tab, the Backtest page, browser notifications and Discord alerts — all from the same engine call, so every surface shows identical signals.</span></div>
-              <div style={li}>{dot(MW.accent)}<span>Auto-trade: the <strong>Trade on intervals</strong> setting (1m scalp / 5m / 15m) gates which intervals send orders to MotiveWave. All three are on by default.</span></div>
+              <div style={li}>{dot(MW.accent)}<span>Auto-trade: the <strong>Trade on intervals</strong> setting (1m scalp / 5m / 15m) gates which intervals send orders to MotiveWave. 5m and 15m are on by default; the 1m scalp is opt-in until it passes an out-of-sample test.</span></div>
             </div>
           </div>
         );

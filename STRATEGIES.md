@@ -168,7 +168,7 @@ declining-vector long veto, CME settlement-break skip, session-settle exits.
 | **5m** | intraday | +4 | +8 | −4 | none | +332 pts @ 58.3% WR (test 60.7%) |
 | **1m scalp** | opening-drive scalps | +4 | +6 | −4 | 09:30–11:00 ET window · VWAP side · bar ≤ 3 pts | 124 trades, 63.7% WR, +172 pts pessimistic, +79 net of costs (test +24) |
 
-### The 1m scalp (added 2026-10-07 — a main strategy, on by default)
+### The 1m scalp (added 2026-10-07 — opt-in for auto-trade since 2026-12-19)
 
 **What it is:** the program's entry rule applied to 1m RTH bars, restricted to
 the setups scalpers actually take. Three gates in `OPTIMIZED_GATES_1M` turn a
@@ -199,7 +199,9 @@ Re-run the script before changing any of these numbers.
 **Where it shows up:** chart markers (snapped to the containing bar on coarser
 charts), the Signals tab (tagged `1m`), the Backtest page on the 1m interval,
 notifications and Discord. Auto-trade gates it with the "1m scalp" checkbox in
-"Trade on intervals" (on by default via the v3 settings migration).
+"Trade on intervals". It is **opt-in** since 2026-12-19 (the v4 settings
+migration removes the "1m" that v3 added for everyone; re-checking the box
+sticks). Signals still show on the chart, Signals tab and notifications.
 
 **Data requirement:** the scalp needs 1m bars. The engine returns nothing for
 coarser input (5m bars cannot be disaggregated), so market.tsx feeds it the
@@ -209,6 +211,17 @@ chart's own bars on the 1m chart and the background 1m fetch everywhere else.
 numbers as one month of evidence and watch its live win rate against the
 63.7% calibration figure; sustained performance below ~55% is a signal to
 re-calibrate, not to widen the stop.
+
+**Why opt-in (2026-12-19 owner decision):** the calibration is one month (124
+trades, 54 of 3,840 configs validated, so selection luck is real) and it charged
+0.75 pt/trade. At the 0.996 pt/trade convention the restore harness uses, the
+full month falls to about +48 pts and the 40-trade test slice to about +14. The
+same month also showed the 5m and 15m components net negative under the
+pessimistic walk. **Promotion bar:** run `npx tsx scripts/oos-scalp-1m.ts
+--write-md` (scores the FROZEN config on the trailing ~28 days of Yahoo 1m data,
+calibration month excluded). It goes back on by default only if it is net
+positive at 0.996 pt/trade on ≥ 30 closed unseen trades, and still positive
+without its best 3 days. Do not retune it on the same data you score it on.
 
 ---
 
