@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trading stats</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06070b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trading">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* The terminal's palette (client/src/components/terminal/terminalStyles.ts). */
+:root{color-scheme:dark;--bg:#06070b;--panel:#10131b;--panel2:#1a1e29;--line:#232835;--text:#e9ebf1;--muted:#9aa0b0;--accent:#2dd4bf;--amber:#ffb454;--up:#1fd98a;--down:#ff6b85}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,p{margin:0}
+.wrap{max-width:560px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+header .wrap{display:flex;align-items:center;gap:12px;padding-block:12px}
+header>.wrap>div{flex:1}
+h1{font-size:22px;line-height:1.2;font-weight:700}
+#when{font-size:14px;color:var(--muted)}
+#update{display:inline-flex;align-items:center;justify-content:center;min-width:104px;height:44px;padding:0 18px;border-radius:22px;background:var(--accent);color:#04211c;font-weight:650}
+#update:disabled{background:var(--panel2);color:var(--muted)}
+#note{padding-block:10px;font-size:14px;color:var(--amber);border-bottom:1px solid var(--line)}
+#note:empty{display:none}
+main{padding-block:18px calc(92px + env(safe-area-inset-bottom))}
+section[hidden]{display:none}
+nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav .wrap{display:grid;grid-template-columns:repeat(3,1fr)}
+nav button{height:56px;font-size:15px;font-weight:600;color:var(--muted);border-top:2px solid transparent;margin-top:-1px}
+nav button[aria-selected=true]{color:var(--text);border-color:var(--accent)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:var(--panel);border-radius:11px;padding:3px;margin-bottom:10px}
+.seg button{height:40px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--panel2);color:var(--text)}
+.hero{padding-block:14px 4px}
+.hero p{color:var(--muted);font-size:15px}
+.hero strong{display:block;font-size:46px;line-height:1.1;font-weight:700;letter-spacing:-.02em}
+.up{color:var(--up)}.down{color:var(--down)}.mute{color:var(--muted)}
+#chart{display:block;width:100%;height:170px;margin-top:10px;touch-action:pan-y}
+#chart text{fill:var(--muted);font-size:12px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-block:1px solid var(--line);margin-block:14px 0}
+.tiles div{background:var(--bg);padding:12px 0}
+.tiles div:nth-child(even){padding-left:14px}
+.tiles span{display:block;font-size:14px;color:var(--muted)}
+.tiles b{font-size:21px;font-weight:650}
+h2{font-size:18px;font-weight:700;margin:28px 0 4px}
+.sub{font-size:14px;color:var(--muted)}
+ul{list-style:none;margin:6px 0 0;padding:0}
+li{display:grid;grid-template-columns:1fr auto;gap:1px 12px;padding:11px 0;border-bottom:1px solid var(--line)}
+li b{font-weight:600}
+li small{font-size:14px;color:var(--muted)}
+li>:nth-child(even){text-align:right}
+.empty{padding:16px 0;color:var(--muted)}
+.start{padding:64px 0;text-align:center;color:var(--muted)}
+.start b{display:block;color:var(--text);font-size:20px;margin-bottom:6px}
+.badge{display:inline-block;padding:3px 9px;border-radius:7px;background:var(--panel2);font-size:14px;font-weight:600;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div><h1>Trading stats</h1><p id="when" role="status"></p></div>
+    <button id="update">Update</button>
+  </div>
+  <div id="note" class="wrap" role="alert"></div>
+</header>
+<main class="wrap">
+  <section id="signals" role="tabpanel"></section>
+  <section id="portfolio" role="tabpanel" hidden></section>
+  <section id="trades" role="tabpanel" hidden></section>
+</main>
+<nav><div class="wrap" role="tablist">
+  <button role="tab" data-tab="signals">Signals</button>
+  <button role="tab" data-tab="portfolio">Portfolio</button>
+  <button role="tab" data-tab="trades">Trades</button>
+</div></nav>
+<script>
+{
+  const KEY = "phone-stats:last", VIEW = "phone-stats:view", TIMEOUT_MS = 20000;
+  // Set only by the online preview, which has no PC behind it.
+  const SAMPLE = window.PHONE_SAMPLE || null;
+  const $ = (id) => document.getElementById(id);
+  const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+
+  let data = SAMPLE || read(KEY);
+  const view = Object.assign({ tab: "signals", period: "90d", record: "live" }, read(VIEW));
+
+  // ── formatting ──
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const num = (v, d) => Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const signed = (v, d = 1) => (v == null ? "–" : (Number(num(v, d).replace(/,/g, "")) === 0 ? "" : v > 0 ? "+" : "−") + num(v, d));
+  const money = (v, sign) => {
+    if (v == null) return "–";
+    const d = Math.abs(v) >= 10000 ? 0 : 2;
+    return (sign ? (v > 0 ? "+" : v < 0 ? "−" : "") : v < 0 ? "−" : "") + "$" + num(v, d);
+  };
+  const pct = (v, d = 0) => (v == null ? "–" : num(v, d) + "%");
+  const tone = (v) => (v == null || v === 0 ? "" : v > 0 ? "up" : "down");
+  const count = (n, one) => `${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
+  // Market times are shown in New York time, like the terminal.
+  const etFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const etDay = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" });
+  const et = (s) => etFmt.format(new Date(s * 1000));
+  const dayKey = (k) => (k ? new Date(k + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }) : "");
+  const ago = (ms) => {
+    const m = Math.round((Date.now() - ms) / 60000);
+    return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : count(Math.round(m / 1440), "day") + " ago";
+  };
+
+  // ── pieces ──
+  const seg = (name, opts, label) => `<div class="seg" role="group" aria-label="${label}">` +
+    opts.map(([k, t]) => `<button data-set="${name}" data-val="${k}" aria-pressed="${view[name] === k}">${t}</button>`).join("") + "</div>";
+  const tiles = (xs) => `<div class="tiles">${xs.map(([l, v, c]) => `<div><span>${l}</span><b class="${c || ""}">${v}</b></div>`).join("")}</div>`;
+  const row = (a, b, c, d, cls) => `<li><b>${a}</b><b class="${cls || ""}">${b}</b><small>${c}</small><small>${d}</small></li>`;
+  const missing = (what) => `<p class="empty">Your PC didn't send ${what} in the last update.</p>`;
+
+  function signalsHtml(s) {
+    if (!s) return missing("the signal stats");
+    const b = s.blocks[view.record][view.period];
+    const head = seg("record", [["live", "Live only"], ["all", "With backtest"]], "Which signals") +
+      seg("period", [["30d", "30 days"], ["90d", "90 days"], ["1y", "1 year"], ["all", "All"]], "Time period");
+    let body;
+    if (!b.n) {
+      body = `<p class="empty">No finished ${view.record === "live" ? "live " : ""}signals in this period${b.open ? `, ${b.open} still open` : ""}. Try a longer period${view.record === "live" ? " or include the backtest" : ""}.</p>`;
+    } else {
+      const split = (xs, name) => `<ul>${xs.map((x) => row(name(x.key), signed(x.perTrade, 2), `${count(x.n, "signal")}, ${pct(x.winPct)} won`, "points each", tone(x.perTrade))).join("")}</ul>`;
+      body = `<div class="hero"><p>Total after costs</p><strong class="${tone(b.net)}">${signed(b.net)}</strong>
+        <p id="scrub">points, or ${money(b.net * s.dollarsPerPoint, true)} on one MES contract</p></div>
+        <svg id="chart" role="img" aria-label="Running total in points after costs"></svg>` +
+        tiles([["Win rate", pct(b.winPct, 1)], ["Average per signal", signed(b.perTrade, 2), tone(b.perTrade)],
+          ["Finished signals", b.n.toLocaleString("en-US")], ["Biggest drop", num(b.maxDrawdown, 1)]]) +
+        `<h2>By timeframe</h2>${split(b.byInterval, (k) => k.replace("m", " minute"))}<h2>By direction</h2>${split(b.bySide, esc)}`;
+    }
+    const OUT = { win: "Target hit", loss: "Stopped out", time: "Closed on time", open: "Still open" };
+    return head + body + `<h2>Latest signals</h2>` + (s.recent.length ? `<ul>${s.recent.map((r) => row(
+      `${esc(r.side)} at ${num(r.entry, 2)}`, r.net == null ? "–" : signed(r.net, 2), `${et(r.ts)} ET, ${esc(r.interval)}${r.live ? "" : ", backtest"}`, OUT[r.outcome], tone(r.net))).join("")}</ul>` : `<p class="empty">No signals yet.</p>`) +
+      `<p class="sub" style="margin-top:14px">Points are after a ${num(s.costPts, 1)} point cost per signal. A live signal is one the program fired in real time. It doesn't mean an order was placed.</p>`;
+  }
+
+  function portfolioHtml(h, a) {
+    let out = "";
+    if (!h) out += missing("your holdings");
+    else if (!h.list.length) out += `<h2 style="margin-top:0">Holdings</h2><p class="empty">No holdings entered in the program yet.</p>`;
+    else {
+      out += `<div class="hero" style="padding-top:0"><p>Holdings value</p><strong>${money(h.value)}</strong><p class="${tone(h.pl)}">${money(h.pl, true)}${h.plPct == null ? "" : ` (${signed(h.plPct)}%)`} since you bought</p></div>` +
+        (h.unpriced ? `<p class="sub">${count(h.unpriced, "holding")} had no price and ${h.unpriced === 1 ? "is" : "are"} left out of the total.</p>` : "") +
+        tiles([["Core share", pct(h.corePct)], ["Core target", pct(h.coreTargetPct)]]) +
+        `<h2>Holdings</h2><ul>${h.list.map((x) => row(esc(x.ticker), x.value == null ? "No price" : money(x.value), `${num(x.shares, x.shares % 1 ? 3 : 0)} shares${x.weight == null ? "" : `, ${pct(x.weight)}`}`, `<span class="${tone(x.pl)}">${money(x.pl, true)}</span>`)).join("")}</ul>`;
+    }
+    if (a) {
+      out += `<h2>Automatic investing</h2><p class="sub">${a.mode === "live" ? "Real money account" : "Paper account, not real money"}. ${a.enabled ? `Buys ${money(a.amount)} ${esc(a.cadence)}` : "Turned off"}${a.lastRun ? `, last ran ${etDay.format(new Date(a.lastRun))}` : ""}.</p>`;
+      out += a.account ? tiles([["Account value", money(a.account.equity)], ["Cash", money(a.account.cash)]]) : `<p class="empty">The broker account didn't answer in the last update.</p>`;
+      if (a.positions && a.positions.length) out += `<ul>${a.positions.map((p) => row(esc(p.ticker), money(p.value), "Gain or loss", `<span class="${tone(p.pl)}">${money(p.pl, true)}</span>`)).join("")}</ul>`;
+    }
+    return out;
+  }
+
+  function tradesHtml(d, j) {
+    let out = "";
+    const V = { COLLECTING: "Collecting trades", RUNNING: "Passed the first check", DROPPED: "Dropped", PASSED: "Passed", "NOT PASSED": "Did not pass" };
+    if (d) {
+      out += `<h2 style="margin-top:0">Daily dip rule</h2><p class="sub">Paper test since ${dayKey(d.since)}. No orders are placed.</p>
+        <span class="badge">${esc(V[d.verdict] || d.verdict)}${d.nextCheckAt ? `, ${d.n} of ${d.nextCheckAt}` : ""}</span>${d.reason ? `<p class="sub">${esc(d.reason)}</p>` : ""}` +
+        tiles([["Win rate", d.n ? pct(d.winPct) : "–"], ["Average points", d.n ? signed(d.perTrade) : "–", d.n ? tone(d.perTrade) : ""]]) +
+        `<ul>${d.open ? row(`Holding from ${num(d.open.price, 2)}`, signed(d.open.pointsNow), `Bought ${dayKey(d.open.day)}`, "points now", tone(d.open.pointsNow)) : row("No open trade", "", "Waiting for the next dip", "")}
+        ${d.history ? row("Past record, same rules", signed(d.history.perTrade), `${count(d.history.n, "trade")}, ${pct(d.history.winPct)} won`, "points each", tone(d.history.perTrade)) : ""}</ul>`;
+    } else out += `<h2 style="margin-top:0">Daily dip rule</h2>${missing("the paper test")}`;
+    out += `<h2>Your journal</h2>`;
+    if (!j) out += missing("your journal");
+    else if (!j.total) out += `<p class="empty">No trades in your journal yet.</p>`;
+    else {
+      out += tiles([["Profit and loss", money(j.pnlDollars, true), tone(j.pnlDollars)], ["Win rate", pct(j.winPct)]]) +
+        `<p class="sub" style="margin-top:10px">${count(j.closed, "finished trade")}, ${count(j.total - j.closed, "open trade")}</p>
+        <ul>${j.recent.map((t) => row(`${esc(t.side)} ${esc(t.symbol)}`, t.dollars == null ? "–" : money(t.dollars, true), `${et(t.ts)} ET`, t.pts == null ? esc(t.outcome) : `${signed(t.pts, 2)} points`, tone(t.dollars))).join("")}</ul>`;
+    }
+    return out;
+  }
+
+  // ── chart: running total, drag to read a day ──
+  function draw() {
+    const svg = $("chart");
+    if (!svg || !svg.clientWidth) return;
+    const s = data.signals, b = s.blocks[view.record][view.period], pts = b.curve;
+    const w = svg.clientWidth, h = svg.clientHeight, top = 8, bot = h - 22, right = w - 48;
+    const ys = pts.map((p) => p[1]), lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), span = hi - lo || 1;
+    // Drawn against time, so quiet weeks look quiet.
+    const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
+    const x = (t) => (t1 === t0 ? right : 5 + ((t - t0) / (t1 - t0)) * (right - 10));
+    const y = (v) => top + ((hi - v) / span) * (bot - top);
+    const line = pts.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join("");
+    const last = pts[pts.length - 1];
+    const marks = [...new Set([Math.round(hi), 0, Math.round(lo)])].filter((v, i, a) => v === 0 || Math.abs(y(v) - y(0)) > 14);
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    svg.innerHTML = marks.map((v) => `<line x1="0" x2="${right}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${w}" y="${y(v) + 4}" text-anchor="end">${signed(v, 0)}</text>`).join("") +
+      `<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      <line id="cx" y1="${top}" y2="${bot}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/>
+      <circle id="dot" cx="${x(last[0])}" cy="${y(last[1])}" r="4.5" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>
+      <text x="0" y="${h - 4}">${etDay.format(new Date(t0 * 1000))}</text>` +
+      (t1 > t0 ? `<text x="${right}" y="${h - 4}" text-anchor="end">${etDay.format(new Date(t1 * 1000))}</text>` : "");
+    const cx = $("cx"), dot = $("dot"), label = $("scrub"), rest = label.textContent;
+    const at = (p, on) => {
+      cx.setAttribute("visibility", on ? "visible" : "hidden");
+      cx.setAttribute("x1", x(p[0])); cx.setAttribute("x2", x(p[0]));
+      dot.setAttribute("cx", x(p[0])); dot.setAttribute("cy", y(p[1]));
+      label.textContent = on ? `${signed(p[1])} points by ${etDay.format(new Date(p[0] * 1000))}` : rest;
+    };
+    svg.onpointermove = svg.onpointerdown = (e) => {
+      const px = e.clientX - svg.getBoundingClientRect().left;
+      at(pts.reduce((m, p) => (Math.abs(x(p[0]) - px) < Math.abs(x(m[0]) - px) ? p : m)), true);
+    };
+    svg.onpointerleave = svg.onpointerup = svg.onpointercancel = () => at(last, false);
+  }
+
+  function stamp() {
+    $("when").textContent = SAMPLE ? "Sample numbers, not yours" : data ? `Updated ${ago(data.generatedAt)}` : "Not updated yet";
+  }
+  function render() {
+    stamp();
+    for (const t of document.querySelectorAll("[data-tab]")) {
+      const on = t.dataset.tab === view.tab;
+      t.setAttribute("aria-selected", on); $(t.dataset.tab).hidden = !on;
+    }
+    if (!data) {
+      $(view.tab).innerHTML = `<div class="start"><b>No numbers yet</b>Press Update to get them from your PC.</div>`;
+      return;
+    }
+    $("signals").innerHTML = signalsHtml(data.signals);
+    $("portfolio").innerHTML = portfolioHtml(data.holdings, data.autopilot);
+    $("trades").innerHTML = tradesHtml(data.dip, data.journal);
+    draw();
+  }
+
+  async function update() {
+    const btn = $("update"), note = $("note");
+    note.textContent = "";
+    if (SAMPLE) { note.textContent = "This is a preview, so it isn't connected to your PC yet."; return; }
+    btn.disabled = true; btn.textContent = "Updating";
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
+    try {
+      const r = await fetch("api/summary", { cache: "no-store", signal: stop.signal });
+      const j = r.ok && (r.headers.get("content-type") || "").includes("json") ? await r.json() : null;
+      if (!j || j.version !== 1) throw new Error("bad answer");
+      data = j;
+      if (!save(KEY, j)) note.textContent = "Updated, but your phone couldn't save the numbers for later.";
+      render();
+    } catch {
+      note.textContent = "Couldn't reach your PC. It needs to be on, awake and running the program." + (data ? " These are the last numbers you got." : "");
+    } finally {
+      clearTimeout(timer); btn.disabled = false; btn.textContent = "Update";
+    }
+  }
+
+  $("update").addEventListener("click", update);
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tab],[data-set]");
+    if (!b) return;
+    if (b.dataset.tab) { view.tab = b.dataset.tab; render(); scrollTo(0, 0); }
+    else {
+      const { set, val } = b.dataset;
+      view[set] = val; render();
+      document.querySelector(`[data-set="${set}"][data-val="${val}"]`).focus({ preventScroll: true });
+    }
+    save(VIEW, view);
+  });
+  addEventListener("resize", () => { if (data) draw(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) stamp(); });
+  setInterval(stamp, 60000);
+  render();
+  if (!SAMPLE && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
