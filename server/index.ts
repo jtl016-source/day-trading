@@ -26,6 +26,7 @@ import "./safe-stdio";
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { registerPortfolioRoutes } from "./portfolio/routes"; // isolated portfolio research module
+import { registerPhoneApp } from "./phone-app"; // PHONE STATS APP (2026-12-24): /phone/ (read-only)
 import { setupLiveBars, broadcast } from "./live-bars";
 import { setupMWReader } from "./mw-reader";
 import { serveStatic } from "./static";
@@ -135,6 +136,7 @@ process.on("unhandledRejection", (reason) => {
   await strategyGuard.init();
   await registerRoutes(httpServer, app);
   registerPortfolioRoutes(app); // /api/portfolio/* — isolated, no futures-engine coupling
+  registerPhoneApp(app); // /phone/ + /phone/api/summary — read-only stats for the phone
   setupLiveBars(httpServer, app, [publicEdgeServer]); // public edge gets the same WS upgrade handling (gated)
   initFootprintEngine(broadcast); // FOOTPRINT-STRATEGY: wire broadcast so footprint_candle messages reach clients
   setupMWReader(httpServer, app);
